@@ -1,7 +1,7 @@
 import * as Tone from 'tone';
 import { useStore } from '../store/useStore';
 import { getInstrumentFactory } from './instruments';
-import { TrackType, DrumRow } from '../types';
+import { TrackType } from '../types';
 
 class PlaybackEngine {
   private sequencer: Tone.Sequence | null = null;
@@ -11,10 +11,32 @@ class PlaybackEngine {
   async initialize() {
     if (this.isInitialized) return;
     
-    await Tone.start();
-    this.setupInstruments();
-    this.setupSequencer();
-    this.isInitialized = true;
+    try {
+      // Start audio context - must happen before creating instruments
+      await Tone.start();
+      
+      // Verify audio context is actually running
+      if (Tone.Context.getContext().state !== 'running') {
+        console.warn('Audio context not running, waiting...');
+        // Wait for context to be ready
+        await new Promise(resolve => setTimeout(resolve, 100));
+        if (Tone.Context.getContext().state !== 'running') {
+          throw new Error('Audio context failed to start');
+        }
+      }
+      
+      // Create instruments while audio context is active
+      this.setupInstruments();
+      
+      // Create sequencer
+      this.setupSequencer();
+      
+      this.isInitialized = true;
+    } catch (error) {
+      console.error('Failed to initialize audio context:', error);
+      this.isInitialized = false;
+      throw error;
+    }
   }
 
   private setupInstruments() {
@@ -60,10 +82,9 @@ class PlaybackEngine {
     );
 
     this.sequencer.loop = true;
-    this.sequencer.loopEnd = '1m';
+    (this.sequencer as any).loopEnd = '1m';
     
-    // Start the sequencer to schedule its events
-    this.sequencer.start(0);
+    // Don't start the sequencer here - it will be started when transport starts
   }
 
   private playStep(step: number, time: Tone.Unit.Time) {
@@ -149,24 +170,68 @@ class PlaybackEngine {
       await this.initialize();
     }
     
-    // Ensure BPM is set from store before starting
-    const state = useStore.getState();
-    this.setBPM(state.bpm);
-    
-    // Reset position to beginning
-    Tone.Transport.position = 0;
-    
-    // Start transport (resumes if paused, or starts fresh)
-    Tone.Transport.start();
-    
-    useStore.getState().setPlaying(true);
+    try {
+      // Ensure audio context is running before starting
+      if (Tone.Context.getContext().state !== 'running') {
+        await Tone.start();
+      }
+      
+      // Get state
+      const state = useStore.getState();
+      
+      // Set BPM first
+      this.setBPM(state.bpm);
+      
+      // Cancel any pending Transport events
+      Tone.Transport.cancel();
+      
+      // Ensure Transport and sequencer are fully stopped
+      Tone.Transport.stop();
+      if (this.sequencer && this.sequencer.state === 'started') {
+        this.sequencer.stop();
+      }
+      
+      // Reset position
+      Tone.Transport.position = 0;
+      
+      // Start sequencer at the Transport's current time (synchronized)
+      if (this.sequencer) {
+        // Use Transport.now() to ensure proper timing synchronization
+        this.sequencer.start(Tone.Transport.now());
+      }
+      
+      // Start the Transport - this triggers the sequencer
+      if (Tone.Transport.state !== 'started') {
+        Tone.Transport.start();
+      }
+      
+      useStore.getState().setPlaying(true);
+    } catch (error) {
+      console.error('Failed to start playback:', error);
+      useStore.getState().setPlaying(false);
+      throw error;
+    }
   }
 
   stop() {
-    Tone.Transport.pause();
-    Tone.Transport.position = 0;
-    useStore.getState().setPlaying(false);
-    useStore.getState().setCurrentStep(0);
+    try {
+      // Stop sequencer first
+      if (this.sequencer && this.sequencer.state === 'started') {
+        this.sequencer.stop();
+      }
+      
+      // Stop and reset Transport
+      if (Tone.Transport.state === 'started') {
+        Tone.Transport.stop();
+      }
+      Tone.Transport.position = 0;
+      
+      // Update store
+      useStore.getState().setPlaying(false);
+      useStore.getState().setCurrentStep(0);
+    } catch (error) {
+      console.error('Error stopping playback:', error);
+    }
   }
 
   setBPM(bpm: number) {

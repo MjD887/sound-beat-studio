@@ -1,12 +1,8 @@
 import { DrumPattern, NoteEvent, GeneratorInput, Variation, Track } from '../types';
 import {
-  getScale,
   getChordProgression,
-  getChordNotes,
   getNoteDegree,
-  snapToScale,
   getRandomScaleNote,
-  getPassingTone,
 } from './musicTheory';
 
 /**
@@ -148,7 +144,7 @@ export function generateDrums(input: GeneratorInput, seed: number = 0): DrumPatt
  * Generate bass line following chord progression
  */
 export function generateBass(input: GeneratorInput, chordProgression: number[], seed: number = 0): NoteEvent[] {
-  const { bpm, key, scale, energy } = input;
+  const { key, scale, energy } = input;
   const notes: NoteEvent[] = [];
   const rng = seededRandom(seed);
 
@@ -213,7 +209,7 @@ export function generateBass(input: GeneratorInput, chordProgression: number[], 
 /**
  * Generate chord progression (4-chord, one per phrase)
  */
-export function generateChords(input: GeneratorInput, seed: number = 0): NoteEvent[] {
+export function generateChords(input: GeneratorInput, _seed: number = 0): NoteEvent[] {
   const { key, scale, genre } = input;
   const notes: NoteEvent[] = [];
 
@@ -254,7 +250,6 @@ export function generateMelody(input: GeneratorInput, chordProgression: number[]
 
   const isLowEnergy = energy < 33;
   const isMediumEnergy = energy >= 33 && energy < 67;
-  const isHighEnergy = energy >= 67;
 
   // Two phrases: steps 0-7 and 8-15
   const phrases = [
@@ -263,7 +258,6 @@ export function generateMelody(input: GeneratorInput, chordProgression: number[]
   ];
 
   for (const phrase of phrases) {
-    const phraseLength = phrase.end - phrase.start;
     const chordIndex = Math.floor(phrase.start / 4) % chordProgression.length;
     const chordRoot = chordProgression[chordIndex];
 
@@ -285,7 +279,6 @@ export function generateMelody(input: GeneratorInput, chordProgression: number[]
       // Moderate activity with emphasis on strong beats
       for (let step = phrase.start; step < phrase.end; step += 2) {
         if (rng() > 0.3) {
-          const degree = chordRoot + (step % 4) % 3;
           const note = getRandomScaleNote(key, scale, 4);
           notes.push({
             step,

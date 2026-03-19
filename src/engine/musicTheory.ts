@@ -90,8 +90,8 @@ export function getChordNotes(
  * Get diatonic chord progression based on genre
  */
 export function getChordProgression(
-  key: string,
-  scale: 'major' | 'minor',
+  _key: string,
+  _scale: 'major' | 'minor',
   genre: Genre
 ): number[][] {
   const progressions = CHORD_PROGRESSIONS[genre];

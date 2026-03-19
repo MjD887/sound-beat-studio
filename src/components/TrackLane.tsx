@@ -14,7 +14,6 @@ const TrackLane: React.FC<TrackLaneProps> = ({ track }) => {
     setTrackMuted,
     setTrackVolume,
     setTrackInstrument,
-    currentStep,
   } = useStore();
 
   const handleMuteToggle = () => {

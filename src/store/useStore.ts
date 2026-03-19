@@ -5,7 +5,6 @@ import {
   TrackType, 
   DrumRow, 
   DrumPattern, 
-  NoteEvent, 
   Genre, 
   Variation 
 } from '../types';
@@ -63,7 +62,7 @@ const createDefaultTracks = (): Track[] => [
   createDefaultTrack('melody'),
 ];
 
-export const useStore = create<Store>((set, get) => ({
+export const useStore = create<Store>((set, _get) => ({
   // Initial state
   tracks: createDefaultTracks(),
   bpm: 120,

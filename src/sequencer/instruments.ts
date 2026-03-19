@@ -25,7 +25,6 @@ export const createSnare = () => new Tone.NoiseSynth({
 }).toDestination();
 
 export const createClosedHiHat = () => new Tone.MetalSynth({
-  frequency: 200,
   envelope: {
     attack: 0.001,
     decay: 0.1,
@@ -38,7 +37,6 @@ export const createClosedHiHat = () => new Tone.MetalSynth({
 }).toDestination();
 
 export const createOpenHiHat = () => new Tone.MetalSynth({
-  frequency: 200,
   envelope: {
     attack: 0.001,
     decay: 0.3,
@@ -73,12 +71,6 @@ export const createSynthBass = () => new Tone.Synth({
     sustain: 0.3,
     release: 0.5,
   },
-  filter: {
-    type: 'lowpass' as const,
-    frequency: 800,
-    rolloff: -24,
-    Q: 1,
-  },
 }).toDestination();
 
 export const createSubBass = () => new Tone.Synth({
@@ -103,11 +95,6 @@ export const createElectricBass = () => new Tone.Synth({
     sustain: 0.3,
     release: 0.4,
   },
-  filter: {
-    type: 'lowpass' as const,
-    frequency: 1200,
-    rolloff: -12,
-  },
 }).toDestination();
 
 // Chord Instruments
@@ -120,11 +107,6 @@ export const createPad = () => new Tone.PolySynth(Tone.Synth, {
     decay: 0.1,
     sustain: 0.8,
     release: 2.0,
-  },
-  filter: {
-    type: 'lowpass' as const,
-    frequency: 2000,
-    rolloff: -24,
   },
 }).toDestination();
 
@@ -162,11 +144,6 @@ export const createSynthLead = () => new Tone.Synth({
     decay: 0.3,
     sustain: 0.2,
     release: 0.8,
-  },
-  filter: {
-    type: 'lowpass' as const,
-    frequency: 2000,
-    rolloff: -12,
   },
 }).toDestination();
 

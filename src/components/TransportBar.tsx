@@ -6,7 +6,6 @@ import { Genre } from '../types';
 const TransportBar: React.FC = () => {
   const {
     isPlaying,
-    setPlaying,
     bpm,
     setBPM,
     key,
@@ -38,11 +37,15 @@ const TransportBar: React.FC = () => {
   };
 
   const handlePlayToggle = async () => {
-    await initializeAudio();
-    if (isPlaying) {
-      playbackEngine.stop();
-    } else {
-      await playbackEngine.start();
+    try {
+      await initializeAudio();
+      if (isPlaying) {
+        playbackEngine.stop();
+      } else {
+        await playbackEngine.start();
+      }
+    } catch (error) {
+      console.error('Playback error:', error);
     }
   };
 
